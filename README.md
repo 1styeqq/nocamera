@@ -2,6 +2,10 @@
 
 **Hold anything against your MacBook's screen and it tells you the color. The camera stays off.**
 
+> Based on [os6/nocamera](https://github.com/os6/nocamera) by [Cody Collier](https://x.com/codycollier) (MIT). The idea
+> and most of the code are Cody's. This copy is restyled after [yeqq](https://yeqq.com.tr) (Outfit, black and white,
+> lowercase, the `[yeqq]` mark), speaks Turkish and English, and measures white for each Mac.
+
 Next to the camera is a small light sensor that macOS uses for True Tone. It only measures light, so nocamera
 turns the screen into a lamp for it: the screen shines white onto whatever you hold there, and what bounces back
 into the sensor is that thing's color. Then the screen flashes black for a moment, so the sensor can measure the
@@ -15,46 +19,35 @@ room's own light and take it away. A red Santa hat reads #D42E3F.
 [ press it flat ]           on the glass, just under the camera, where it glows
 ```
 
-The screen flashes black once while it measures; that's it reading the room's light. Hold still until the
-color fills the screen.
+The first time on each Mac it asks for two things. First, take everything away from the glass and press space: it
+reads the screen's own light, which is taken out of every color after that. Then hold plain white paper flat against
+the top of the screen: every color is measured against that white. Both are saved for that Mac. Press **w** to do it
+again.
+
+While it measures, the screen flashes black once; that's it reading the room's light. Hold still until the color
+fills the screen.
 
 ## 02 / run it
-
-`[ one line ]`
-
-```sh
-curl -fsSL a90.com/nocamera | sh
-```
-
-Downloads the latest release to a temporary folder, runs it, and deletes the folder when you quit. It installs
-nothing and asks for no password. The release is signed with a Developer ID and notarized by Apple, and the script
-checks that signature before it runs anything.
-
-`a90.com/nocamera` answers differently depending on what asks. A browser gets a web page about nocamera;
-curl gets the install script, which is [nocamera.sh](nocamera.sh) in this repo. To read the script before
-you run it, leave off the `| sh`:
-
-```sh
-curl -fsSL a90.com/nocamera
-```
 
 `[ from source ]`
 
 ```sh
-git clone https://github.com/os6/nocamera
+git clone https://github.com/1styeqq/nocamera
 cd nocamera
 sh nocamera.sh
 ```
 
-Or download the ZIP from GitHub, unzip it, and run `sh nocamera.sh` in that folder. Run this way, it builds the
-`nocamera.swift` beside it into `./nocamera` and downloads nothing. The next start skips the build. Building
-needs Apple's command line tools; if they're missing, it opens Apple's installer. `./build.sh` builds one
-program for Apple silicon and Intel, the same way the release is made.
+Or download the ZIP from GitHub, unzip it, and run `sh nocamera.sh` in that folder. It builds the `nocamera.swift`
+beside it into `./nocamera`, once, and opens it. It downloads nothing and installs nothing. Building needs Apple's
+command line tools; if they're missing, the script says how to get them. `./build.sh` builds one program for Apple
+silicon and Intel.
 
-Either way, it checks first that it's on a MacBook with True Tone.
+It checks first that it's on a MacBook with True Tone.
 
 Every color you measure is copied to the clipboard right away, and they're all listed in Terminal when you
 quit.
+
+It speaks Turkish or English, following the language of macOS. Press **t** to switch; the choice is kept.
 
 ## 03 / needs
 
@@ -66,11 +59,11 @@ the MacBook's own screen, so if the lid is closed (docked to a monitor), it asks
 tested on
 
 MacBook Pro (Mac17,10)   M5 Max   macOS 27   calibrated on this one
+MacBook (Mac16,12)       M4       macOS 27   restyled on this one, colors not checked against a reference
 ```
 
-Not tested yet: any other MacBook. The sensor and the screen differ between models, so colors may read a little
-warm or cool. Press **w** and hold up plain white paper to measure your own white; it's saved for that Mac.
-If you try it on another MacBook, open an issue with your model and how a color you know came out.
+The sensor and the screen differ between models. The first run on a Mac measures its own white (see above), so
+colors aren't read against another model's numbers.
 
 ## 04 / how it works
 
@@ -99,7 +92,8 @@ into the sensor. A red Santa hat sends back mostly red.
 from the average of the two whites, which leaves only the screen's light bounced off the object. If the two
 white readings disagree by more than 30%, the object moved, and it asks you to hold still.
 
-**The color.** Each of X, Y and Z is divided by what the sensor reads off plain white paper the same way, so
+**The color.** The screen's own light, measured once per Mac with nothing held, is taken out first. Then each of X,
+Y and Z is divided by what the sensor reads off plain white paper the same way, so
 white paper comes out white. The result is converted to sRGB and copied as a hex code. A reading brighter than
 white is scaled down to white's brightness. When almost no light comes back (from something black or very dark,
 or from nothing pressed close), it says "Nothing came back" and doesn't guess.
@@ -116,7 +110,8 @@ waits for the reading to hold steady, then measures. As something comes close, t
 screen, so you can see it react past whatever you're holding. It learns the room's level only while nothing is
 near, and it pauses while the Mac is moving, using the built-in accelerometer. Press space to measure right away.
 
-**The code.** One Swift file, [nocamera.swift](nocamera.swift), with no dependencies.
+**The code.** One Swift file, [nocamera.swift](nocamera.swift), with no dependencies. The type is Outfit (SIL Open
+Font License), embedded in that file.
 
 ## 05 / caveats
 
@@ -127,6 +122,7 @@ near, and it pauses while the Mac is moving, using the built-in accelerometer. P
   reads 15 to 45% darker than the same thing pressed flat.
 - The sensor's interface is private and undocumented, so a macOS update could break this.
 
-Every number in this README was measured on the M5 Max above.
+The numbers in this README (the red Santa hat, the brightness tests) are the original author's, from the M5 Max
+above. The M4 hasn't been checked against a reference.
 
-Made by [Cody Collier](https://x.com/codycollier) · [a90.com](https://a90.com) · [MIT license](LICENSE)
+Original by [Cody Collier](https://x.com/codycollier), restyled and bilingual by [yeqq](https://yeqq.com.tr) · [MIT license](LICENSE)
