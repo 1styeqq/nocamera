@@ -51,13 +51,14 @@ The script checks first that this is a MacBook with True Tone.
 
 Every color you measure is copied to the clipboard right away and kept between runs. **c** cycles the format (hex, rgb,
 hsl, oklch, SwiftUI or UIKit), and **e** copies all your colors at once. **p** saves them as a GIMP palette
-(`.gpl`). Each color also shows its contrast ratio on white and on black, with its WCAG grade (AA or AAA).
+(`.gpl`). Each color also shows its contrast ratio on white and on black, with its WCAG grade (AA or AAA). **k** picks a text color, then a background, and shows the contrast between them.
+The app menu has **open at login**, which starts nocamera when you log in (macOS 13 and later).
 
 The interface is in Turkish or English, following the language of macOS. Press **t** to switch. Your choice is kept.
 
 ## 03 / needs
 
-A MacBook with True Tone: MacBook Pro from 2018 on, MacBook Air from 2019 on. macOS 12 or later. Brightness at least
+A MacBook with True Tone: MacBook Pro from 2018 on, MacBook Air from 2019 on. macOS 13 or later. Brightness at least
 halfway up. If the light sensor can't see color, the app says so on screen. It needs the MacBook's own screen. If the
 lid is closed (docked to a monitor), it asks you to open it.
 

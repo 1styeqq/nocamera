@@ -50,13 +50,14 @@ Script önce bunun True Tone'lu bir MacBook olduğunu kontrol eder.
 Ölçtüğün her renk hemen panoya kopyalanır ve bir sonraki açılışta da kalır. **c** biçimi değiştirir (hex, rgb,
 hsl, oklch, SwiftUI ya da UIKit), **e** bütün renklerini tek seferde kopyalar. **p** bunları bir GIMP paleti
 (`.gpl`) olarak kaydeder. Her renk, beyaz ve siyah üstündeki kontrast oranını ve WCAG derecesini (AA ya da AAA)
-da gösterir.
+da gösterir. **k** bir metin rengi, sonra bir zemin rengi seçer ve aralarındaki kontrastı gösterir. Uygulama
+menüsündeki **girişte aç**, nocamera'yı oturum açtığında başlatır (macOS 13 ve sonrası).
 
 Arayüz Türkçe ya da İngilizce olur, macOS'in diline göre açılır. **t** ile değiştirirsin, seçim kaydedilir.
 
 ## 03 / gereksinimler
 
-True Tone'lu bir MacBook: 2018 ve sonrası MacBook Pro, 2019 ve sonrası MacBook Air. macOS 12 ya da sonrası.
+True Tone'lu bir MacBook: 2018 ve sonrası MacBook Pro, 2019 ve sonrası MacBook Air. macOS 13 ya da sonrası.
 Parlaklık en az yarıda. Işık sensörü renk göremiyorsa ekranda bunu söyler. MacBook'un kendi ekranı gerekir; kapak
 kapalıysa (bir monitöre takılıysa) kapağı açmanı ister.
 

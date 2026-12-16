@@ -23,7 +23,7 @@ echo "  ${B}nocamera${R}"
 echo "  ${D}$(L "your macbook sees color through its screen" "macbook ekranından renk görür")${R}"
 echo
 
-# 1. a macbook with true tone, on macos 12 or later
+# 1. a macbook with true tone, on macos 13 or later
 [ "$(uname -s)" = "Darwin" ] || stop "✕" "$(L "this isn't a mac" "bu bir mac değil")" \
   "$(L "nocamera reads the light sensor next to a macbook's camera." "nocamera, macbook kamerasının yanındaki ışık sensörünü okur.")"
 if [ -n "$SSH_CONNECTION" ] || [ -n "$SSH_TTY" ]; then
@@ -31,7 +31,7 @@ if [ -n "$SSH_CONNECTION" ] || [ -n "$SSH_TTY" ]; then
     "$(L "it opens on the macbook's own screen, so it can't run over ssh." "macbook'un kendi ekranında açılır, ssh üzerinden çalışamaz.")"
 fi
 major=$(sw_vers -productVersion | cut -d. -f1)
-[ "$major" -ge 12 ] || stop "✕" "$(L "nocamera needs macos 12 or later" "nocamera macos 12 ya da sonrasını gerektirir")" \
+[ "$major" -ge 13 ] || stop "✕" "$(L "nocamera needs macos 13 or later" "nocamera macos 13 ya da sonrasını gerektirir")" \
   "$(L "this mac has macos" "bu mac'te macos") $(sw_vers -productVersion)."
 if ! pmset -g batt 2>/dev/null | grep -q InternalBattery; then
   stop "✕" "$(L "nocamera needs a macbook" "nocamera bir macbook gerektirir")" \

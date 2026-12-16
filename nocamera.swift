@@ -13,13 +13,14 @@
 //   esc    quit                   D  your colors             C  copy as hex, rgb, hsl, oklch, swiftui or uikit
 //   ?      how it works           M  sound on or off         W  measure your own white
 //   space  measure now            E  copy all your colors   P  save palette (.gpl)
-//   In your colors: click or use the arrow keys to choose, return copies, delete removes.
+//   In your colors: click or use the arrow keys to choose, return copies, delete removes, k picks a text and a background pair.
 import AppKit
 import AVFAudio          // for the sound effects (AVAudioEngine); nothing here uses the camera
 import IOKit
 import IOKit.hid
 import Metal
 import QuartzCore
+import ServiceManagement  // for "open at login" (macOS 13 and later)
 
 // based on nocamera by Cody Collier (MIT, github.com/os6/nocamera). this copy is restyled by yeqq.
 // os6/nocamera projesinden uyarlandı, yazarı Cody Collier (MIT, github.com/os6/nocamera). bu sürüm yeqq tarafından yeniden yapıldı.
@@ -337,6 +338,8 @@ func F(_ size: CGFloat, _ w: NSFont.Weight = .regular) -> NSFont {
   CTFontCreateWithGraphicsFont(w.rawValue <= NSFont.Weight.light.rawValue ? OUTFIT_LIGHT : OUTFIT_REGULAR, size, nil, nil) as NSFont
 }
 var DECK_N = 7                       // cards shown in your colors: as many as fit, set once the screen size is known
+// K, in your colors: the first color picked is the text, the second the background. Pick them to see the contrast.
+var pair: [V3] = []
 final class DeckView: NSView {
   var sel = 0
   override func draw(_ r: NSRect) {
@@ -362,6 +365,16 @@ final class DeckView: NSView {
       let g = NSAttributedString(string: L("click or ← → to choose   ·   return copies   ·   delete removes   ·   esc goes back", "seçmek için tıkla ya da ← →   ·   return kopyalar   ·   delete siler   ·   esc geri döner"),
                                  attributes: [.font: F(13), .foregroundColor: NSColor(white: 0.45, alpha: 1)])
       g.draw(at: NSPoint(x: bounds.midX - g.size().width / 2, y: 84))
+      // the pair: text on background, with the WCAG ratio and grade, or a hint for the second pick
+      if pair.count == 2 {
+        let r = contrast(pair[0], pair[1])
+        let line = String(format: L("text %@ on %@: %.1f:1 %@", "metin %@ üstünde %@: %.1f:1 %@"), hexOf(pair[0]), hexOf(pair[1]), r, grade(r))
+        let pl = NSAttributedString(string: line, attributes: [.font: F(15, .medium), .foregroundColor: NSColor(white: 0.2, alpha: 1)])
+        pl.draw(at: NSPoint(x: bounds.midX - pl.size().width / 2, y: 142))
+      } else if pair.count == 1 {
+        let pl = NSAttributedString(string: L("text \(hexOf(pair[0])). now pick the background and press k.", "metin \(hexOf(pair[0])). şimdi zemini seç ve k'ye bas."), attributes: [.font: F(15, .medium), .foregroundColor: NSColor(white: 0.3, alpha: 1)])
+        pl.draw(at: NSPoint(x: bounds.midX - pl.size().width / 2, y: 142))
+      }
     }
   }
   override func mouseDown(with e: NSEvent) {
@@ -463,9 +476,26 @@ final class KeyWindow: NSWindow { override var canBecomeKey: Bool { true } }
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 // the menu bar: nocamera's name, its About box (where the credit to Cody Collier is), and Quit
+// the app menu's "open at login" item: nocamera starts when you log in, once this is on (macOS 13 and later)
+final class MenuActions: NSObject {
+  @objc func toggleLogin(_ sender: NSMenuItem) {
+    let svc = SMAppService.mainApp
+    do {
+      if svc.status == .enabled { try svc.unregister() } else { try svc.register() }
+    } catch {
+      alert(L("couldn't change the login item", "girişte açılma değiştirilemedi"), error.localizedDescription)
+    }
+    if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    sender.state = SMAppService.mainApp.status == .enabled ? .on : .off
+  }
+}
+let menuActions = MenuActions()
 let mainMenu = NSMenu(), appMenu = NSMenu(), appItem = NSMenuItem()
 appMenu.addItem(withTitle: L("about nocamera", "nocamera hakkında"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
 appMenu.addItem(.separator())
+let loginItem = NSMenuItem(title: L("open at login", "girişte aç"), action: #selector(MenuActions.toggleLogin(_:)), keyEquivalent: "")
+loginItem.target = menuActions; loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+appMenu.addItem(loginItem); appMenu.addItem(.separator())
 appMenu.addItem(withTitle: L("quit nocamera", "nocamera'yı kapat"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 appItem.submenu = appMenu; mainMenu.addItem(appItem); app.mainMenu = mainMenu
 // the MacBook's own screen, where the sensor is (an external display can't light the object)
@@ -1013,6 +1043,12 @@ func savePalette() {
 }
 // the keys take the chip's text color, or dark gray on the white page and over your colors
 func hintInk() -> NSColor { deck.isHidden ? (chip.map { ns(ink($0)) } ?? NSColor(white: 0.2, alpha: 1)) : NSColor(white: 0.2, alpha: 1) }
+// K: pick the text color, then the background, then clear
+func togglePair() {
+  guard !deck.isHidden, let p = deckPick() else { return }
+  pair = pair.count == 2 ? [] : pair + [p.c]
+  deck.needsDisplay = true
+}
 func deleteFromDeck() {
   guard !deck.isHidden, let p = deckPick(), let i = picks.firstIndex(where: { $0.n == p.n && $0.when == p.when }) else { return }
   picks.remove(at: i); savePicks(); deck.sel = max(0, min(deck.sel, min(picks.count, DECK_N) - 1)); deck.needsDisplay = true; sfx.play("tick")
@@ -1068,6 +1104,7 @@ NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
   case "d": sfx.play("tick"); toggleDeck()
   case "e": exportPicks()
   case "p": savePalette()
+  case "k": togglePair()
   case "c": cycleFormat()
   case "\r": deckCopy()
   case "m": toggleSound()

@@ -32,21 +32,11 @@ fi
 
 mkdir -p build
 echo "building for Apple silicon…"
-swiftc -O -suppress-warnings -target arm64-apple-macos12 nocamera.swift -o build/nocamera-arm64 \
+swiftc -O -suppress-warnings -target arm64-apple-macos13 nocamera.swift -o build/nocamera-arm64 \
     || fail "the Apple silicon build failed (errors above). Make sure Xcode or the Command Line Tools are up to date."
 echo "building for Intel…"
-# macOS 12 on Intel links Swift libraries that only full Xcode has for Intel. With only the Command Line
-# Tools, build for macOS 13 instead, but never for a release, which has to run on macOS 12.
-if ! swiftc -O -suppress-warnings -target x86_64-apple-macos12 nocamera.swift -o build/nocamera-x86_64 2>/dev/null; then
-    [ "$mode" = "release" ] && fail "a release needs the Intel build for macOS 12, which needs full Xcode. Switch to it:
-
-    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-
-  then run ./build.sh release again."
-    echo "  (Intel for macOS 12 needs full Xcode, so this build is for macOS 13 and later)"
-    swiftc -O -suppress-warnings -target x86_64-apple-macos13 nocamera.swift -o build/nocamera-x86_64 \
-        || fail "the Intel build failed (errors above). Make sure Xcode or the Command Line Tools are up to date."
-fi
+swiftc -O -suppress-warnings -target x86_64-apple-macos13 nocamera.swift -o build/nocamera-x86_64 \
+    || fail "the Intel build failed (errors above). Make sure Xcode or the Command Line Tools are up to date."
 
 lipo -create build/nocamera-arm64 build/nocamera-x86_64 -output build/nocamera
 # The app: the program, Info.plist (name, version, credit), the icon and the license, in the bundle layout macOS expects.
