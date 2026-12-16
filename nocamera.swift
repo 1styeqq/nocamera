@@ -523,7 +523,7 @@ copied.frame = NSRect(x: 0, y: 6, width: 104, height: 18); copied.alphaValue = 1
 pill.addSubview(copied)
 name.frame = NSRect(x: 53, y: 104 + 28, width: W * 0.6, height: 68)
 meta.frame = NSRect(x: 56, y: 104, width: W / 2, height: 22)
-sensorL.frame = NSRect(x: W / 2, y: 66, width: W / 2 - 40, height: 16)   // above the row of keys, so they never overlap
+sensorL.frame = NSRect(x: W / 2, y: 66, width: W / 2 - 56, height: 16)   // above the row of keys, so they never overlap
 brand.stringValue = "[yeqq]"; brand.frame = NSRect(x: 56, y: 34, width: 90, height: 24)
 for v in [prompt, pill, name, meta, sensorL] as [NSView] { root.addSubview(v) }
 root.addSubview(brand)
@@ -584,10 +584,11 @@ func paintSite(_ ink: NSColor) {
   site.attributedTitle = NSAttributedString(string: "nocamera", attributes: [.font: F(13), .foregroundColor: ink.withAlphaComponent(0.6)])
   site.frame = NSRect(x: 56 + brand.fittingSize.width + 14, y: 36, width: site.fittingSize.width, height: 20); layoutHints()
 }
-// centered, unless that would run into the logo on a narrow screen (or one set to larger text)
+// at the right margin, unless that would run into the nocamera link on a narrow screen (or one set to larger text)
 func layoutHints() {
   let w = hintBar.fittingSize.width
-  hintBar.frame = NSRect(x: max(W / 2 - w / 2, site.frame.maxX + 28), y: 30, width: w, height: 24)
+  // the footer is one row, space-between: [yeqq] and nocamera on the left, the keys on the right, all centered at y 46
+  hintBar.frame = NSRect(x: max(W - 56 - w, site.frame.maxX + 28), y: 34, width: w, height: 24)
 }
 // Progress while you hold it up: one long line just under the word, from the moment it finds something to the
 // color. It stays on screen through the black blink, since the sensor only sees the light at the top. Its label is
