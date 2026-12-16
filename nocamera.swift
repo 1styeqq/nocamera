@@ -511,6 +511,8 @@ let W = screen.frame.width, H = screen.frame.height
 DECK_N = max(1, min(7, Int(W - 68) / 228))
 // Everything it says while you hold something up sits in the lower half, since the top is covered by what you hold.
 let promptY = round(H * 0.36)
+// the "copied" notice sits near the top edge, below the menu bar: the middle of the screen is where the color shows
+let flashY = H - 84
 let win = KeyWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
 win.backgroundColor = .white; win.collectionBehavior = [.fullScreenPrimary]
 let root = NSView(frame: NSRect(x: 0, y: 0, width: W, height: H)); win.contentView = root
@@ -519,7 +521,7 @@ let prompt = label(24, .medium), copied = label(14, .medium), name = label(56, .
 let sensorL = label(11), brand = label(15)
 prompt.alignment = .center; copied.alignment = .center; sensorL.alignment = .right
 prompt.frame = NSRect(x: 0, y: promptY, width: W, height: 58)
-let pill = NSView(frame: NSRect(x: W / 2 - 52, y: promptY + 96, width: 104, height: 30))
+let pill = NSView(frame: NSRect(x: W / 2 - 52, y: flashY, width: 104, height: 30))
 pill.wantsLayer = true; pill.layer?.cornerRadius = 15; pill.alphaValue = 0
 copied.frame = NSRect(x: 0, y: 6, width: 104, height: 18); copied.alphaValue = 1
 pill.addSubview(copied)
@@ -890,7 +892,7 @@ func flash(_ text: String, on under: V3? = nil, sound: String = "pop") {
   let c = under ?? chip ?? (1, 1, 1), k = ink(c)
   copied.textColor = ns(k); copied.stringValue = text; copied.alignment = .center
   let tw = ceil(copied.attributedStringValue.size().width) + 34
-  pill.frame = NSRect(x: W / 2 - tw / 2, y: promptY + 96, width: tw, height: 30); copied.frame = NSRect(x: 0, y: 6, width: tw, height: 18)
+  pill.frame = NSRect(x: W / 2 - tw / 2, y: flashY, width: tw, height: 30); copied.frame = NSRect(x: 0, y: 6, width: tw, height: 18)
   pill.layer?.backgroundColor = ns(k, isLight(c) ? 0.08 : 0.18).cgColor
   pill.layer?.borderColor = ns(k, isLight(c) ? 0.14 : 0.24).cgColor; pill.layer?.borderWidth = 1
   root.addSubview(pill, positioned: .above, relativeTo: nil)
