@@ -22,6 +22,7 @@ import Metal
 import QuartzCore
 
 // based on nocamera by Cody Collier (MIT, github.com/os6/nocamera). this copy is restyled by yeqq.
+// os6/nocamera projesinden uyarlandı, yazarı Cody Collier (MIT, github.com/os6/nocamera). bu sürüm yeqq tarafından yeniden yapıldı.
 // MARK: language. Turkish or English: Turkish when macOS prefers Turkish. [t] switches, and the choice is kept.
 var TR: Bool = (UserDefaults.standard.object(forKey: "nocamera.tr") as? Bool) ?? (Locale.preferredLanguages.first?.hasPrefix("tr") ?? false)
 func L(_ en: String, _ tr: String) -> String { TR ? tr : en }
