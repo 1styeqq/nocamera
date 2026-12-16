@@ -10,9 +10,9 @@
 // camera is never opened.
 //
 // Keys (also shown on screen, and clickable):
-//   esc    quit                   D  your colors             C  copy as hex, rgb or oklch
+//   esc    quit                   D  your colors             C  copy as hex, rgb, hsl, oklch, swiftui or uikit
 //   ?      how it works           M  sound on or off         W  measure your own white
-//   space  measure now
+//   space  measure now            E  copy all your colors   P  save palette (.gpl)
 //   In your colors: click or use the arrow keys to choose, return copies, delete removes.
 import AppKit
 import AVFAudio          // for the sound effects (AVAudioEngine); nothing here uses the camera
@@ -26,6 +26,27 @@ import QuartzCore
 // MARK: language. Turkish or English: Turkish when macOS prefers Turkish. [t] switches, and the choice is kept.
 var TR: Bool = (UserDefaults.standard.object(forKey: "nocamera.tr") as? Bool) ?? (Locale.preferredLanguages.first?.hasPrefix("tr") ?? false)
 func L(_ en: String, _ tr: String) -> String { TR ? tr : en }
+
+// NOCAMERA_SELFTEST=1 ./nocamera checks the color math and exits. It needs no screen and no sensor.
+if ProcessInfo.processInfo.environment["NOCAMERA_SELFTEST"] != nil {
+  var bad = 0
+  func expect(_ got: String, _ want: String) { if got != want { print("✕ got \(got), want \(want)"); bad += 1 } }
+  expect(hslOf((1, 0, 0)), "hsl(0 100% 50%)")
+  expect(hslOf((0, 1, 0)), "hsl(120 100% 50%)")
+  expect(hslOf((0, 0, 1)), "hsl(240 100% 50%)")
+  expect(hslOf((0, 1, 1)), "hsl(180 100% 50%)")
+  expect(hslOf((1, 0, 1)), "hsl(300 100% 50%)")
+  expect(hslOf((0.5, 0.5, 0.5)), "hsl(0 0% 50%)")
+  expect(hslOf(fromHex(0xD42E3F)), "hsl(354 66% 51%)")
+  expect(hexOf(fromHex(0xD42E3F)), "#D42E3F")
+  if abs(contrast((1, 1, 1), (0, 0, 0)) - 21) > 0.001 { print("✕ black on white isn't 21:1"); bad += 1 }
+  expect(swiftuiOf((0.831, 0.18, 0.247)), "Color(red: 0.831, green: 0.180, blue: 0.247)")
+  expect(uikitOf((0, 0, 1)), "UIColor(red: 0.000, green: 0.000, blue: 1.000, alpha: 1)")
+  if grade(21) != "AAA" || grade(7) != "AAA" || grade(4.5) != "AA" || grade(4.49) != "–" { print("✕ WCAG grades"); bad += 1 }
+  if paletteText([(1, 0, 0)]) != "GIMP Palette\nName: nocamera\nColumns: 0\n#\n255   0   0\t#FF0000\n" { print("✕ palette text"); bad += 1 }
+  print(bad == 0 ? "selftest ok" : "selftest failed: \(bad)")
+  exit(bad == 0 ? 0 : 1)
+}
 
 // MARK: the sensor
 typealias P = UnsafeMutableRawPointer
@@ -45,7 +66,23 @@ func bold(_ s: String) -> String { ansi("1", s) }
 func dim(_ s: String) -> String { ansi("2", s) }
 func out(_ s: String = "") { print(s); fflush(stdout) }
 let SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+// With no terminal (launched as an app) printed words never show, so they go in a dialog. `until` closes the dialog by
+// itself once it returns true (the lid opened). Without it, the dialog stays until its button is pressed.
+func alert(_ title: String, _ text: String, button: String = L("ok", "tamam"), until done: (() -> Bool)? = nil) {
+  let a = NSApplication.shared
+  a.setActivationPolicy(.regular); a.activate(ignoringOtherApps: true)
+  let box = NSAlert()
+  box.messageText = title; box.informativeText = text; box.addButton(withTitle: button)
+  var poll: Timer?
+  if let done = done {
+    poll = Timer(timeInterval: 0.5, repeats: true) { _ in if done() { NSApp.stopModal() } }
+    RunLoop.main.add(poll!, forMode: .common)
+  }
+  box.runModal()
+  poll?.invalidate()
+}
 func fail(_ title: String, _ lines: [String], code: Int32) -> Never {
+  if !tty { alert(title, lines.joined(separator: "\n")); exit(code) }
   out("  ✕ " + bold(title)); for l in lines { out("    " + dim(l)) }; out(); exit(code)
 }
 
@@ -56,6 +93,12 @@ func builtInScreenOn() -> Bool {
   var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
   guard CGGetActiveDisplayList(n, &ids, &n) == .success else { return false }
   return ids.prefix(Int(n)).contains { CGDisplayIsBuiltin($0) != 0 }
+}
+if !builtInScreenOn() && !tty {
+  // an app has no terminal to say it in: the dialog waits, closes by itself when the lid opens, and quit ends it
+  alert(L("open your macbook's lid", "macbook'unun kapağını aç"), L("nocamera reads the light sensor next to the camera, so the lid has to be open. it starts on its own.", "nocamera kameranın yanındaki ışık sensörünü okur, bu yüzden kapağın açık olması gerekir. kendiliğinden başlar."), button: L("quit", "çık"), until: builtInScreenOn)
+  if !builtInScreenOn() { exit(0) }
+  usleep(1_200_000)
 }
 if !builtInScreenOn() {
   // wait for it rather than quit, since opening the lid is all it takes
@@ -155,7 +198,21 @@ func oklch(_ c: V3) -> String {
   let h = (atan2(B, A) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
   return String(format: "oklch(%.1f%% %.3f %.1f)", L * 100, hypot(A, B), h)
 }
-let FORMATS: [(V3) -> String] = [hexOf, { c in "rgb \(Int((c.0 * 255).rounded())) \(Int((c.1 * 255).rounded())) \(Int((c.2 * 255).rounded()))" }, oklch]
+// the same color as Swift source, for SwiftUI and for UIKit (iOS code)
+func swiftuiOf(_ c: V3) -> String { String(format: "Color(red: %.3f, green: %.3f, blue: %.3f)", c.0, c.1, c.2) }
+func uikitOf(_ c: V3) -> String { String(format: "UIColor(red: %.3f, green: %.3f, blue: %.3f, alpha: 1)", c.0, c.1, c.2) }
+// hsl, written as CSS writes it: hue in degrees, saturation and lightness in percent
+func hslOf(_ c: V3) -> String {
+  let mx = max(c.0, c.1, c.2), mn = min(c.0, c.1, c.2), d = mx - mn, l = (mx + mn) / 2
+  var h = 0.0, s = 0.0
+  if d > 0 {
+    s = d / (1 - abs(2 * l - 1))
+    if mx == c.0 { h = 60 * (c.1 - c.2) / d } else if mx == c.1 { h = 60 * ((c.2 - c.0) / d + 2) } else { h = 60 * ((c.0 - c.1) / d + 4) }
+    h = (h + 360).truncatingRemainder(dividingBy: 360)
+  }
+  return String(format: "hsl(%.0f %.0f%% %.0f%%)", h, s * 100, l * 100)
+}
+let FORMATS: [(V3) -> String] = [hexOf, { c in "rgb \(Int((c.0 * 255).rounded())) \(Int((c.1 * 255).rounded())) \(Int((c.2 * 255).rounded()))" }, hslOf, oklch, swiftuiOf, uikitOf]
 var fmt = 0
 func oklab(_ c: V3) -> V3 {
   let (r, g, b) = (lin(c.0), lin(c.1), lin(c.2))
@@ -173,6 +230,8 @@ func inkFor(_ c: V3, dark: Bool) -> V3 {
   let (L2, C2) = dark ? (min(0.3, max(0.2, L - 0.5)), min(C * 0.75, 0.09)) : (0.975, min(C * 0.3, 0.03))
   return fromOklab(L2, C2 * cos(h), C2 * sin(h))
 }
+// the WCAG grade for text at this contrast: AAA from 7:1, AA from 4.5:1, a dash below that
+func grade(_ r: Double) -> String { r >= 7 ? "AAA" : r >= 4.5 ? "AA" : "–" }
 func contrast(_ a: V3, _ b: V3) -> Double { let x = luma(a), y = luma(b); return (max(x, y) + 0.05) / (min(x, y) + 0.05) }
 func isLight(_ c: V3) -> Bool { contrast(c, inkFor(c, dark: true)) >= contrast(c, inkFor(c, dark: false)) }
 func ink(_ c: V3) -> V3 { inkFor(c, dark: isLight(c)) }
@@ -180,6 +239,19 @@ func ns(_ c: V3, _ a: CGFloat = 1) -> NSColor { NSColor(srgbRed: c.0, green: c.1
 func luma(_ c: V3) -> Double { 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2) }
 struct Pick { let c: V3; let n: Int; let when: Date }
 var picks: [Pick] = []
+// your colors are kept between runs, like the white calibration: the last PICKS_MAX of them
+let PICKS_KEY = "nocamera.picks", PICKS_MAX = 200
+func savePicks() {
+  UserDefaults.standard.set(picks.map { ["c": [$0.c.0, $0.c.1, $0.c.2], "n": $0.n, "t": $0.when.timeIntervalSince1970] as [String: Any] }, forKey: PICKS_KEY)
+}
+func loadPicks() {
+  guard let a = UserDefaults.standard.array(forKey: PICKS_KEY) as? [[String: Any]] else { return }
+  picks = a.compactMap { d in
+    guard let c = d["c"] as? [Double], c.count == 3, let n = d["n"] as? Int, let t = d["t"] as? Double else { return nil }
+    return Pick(c: (c[0], c[1], c[2]), n: n, when: Date(timeIntervalSince1970: t))
+  }
+}
+loadPicks()
 
 // MARK: the light (drawn with Metal in extended dynamic range, so it can be brighter than white)
 let MSL = """
@@ -279,10 +351,11 @@ final class DeckView: NSView {
       func t(_ s: String, _ y: CGFloat, _ f: NSFont, _ g: CGFloat) {
         NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: NSColor(white: g, alpha: 1)]).draw(at: NSPoint(x: card.minX + 14, y: card.minY + y))
       }
-      t(FORMATS[fmt](p.c), 40, F(fmt == 0 ? 17 : 13, .semibold), 0.07)
+      let txt = FORMATS[fmt](p.c)
+      t(txt, 40, F(fitSize(txt, fmt == 0 ? 17 : 13, .semibold, 172), .semibold), 0.07)
       t(String(format: "%04d", p.n), 10, F(11, .regular), 0.65)
     }
-    let s = picks.isEmpty ? L("no colors yet. press esc and hold something against the top of the screen.", "henüz renk yok. esc'ye bas ve ekranın üst kenarına bir şey tut.") : (TR ? "bugün: \(picks.count) renk" : "today: \(picks.count) color\(picks.count == 1 ? "" : "s")")
+    let s = picks.isEmpty ? L("no colors yet. press esc and hold something against the top of the screen.", "henüz renk yok. esc'ye bas ve ekranın üst kenarına bir şey tut.") : (TR ? "kayıtlı: \(picks.count) renk" : "saved: \(picks.count) color\(picks.count == 1 ? "" : "s")")
     let a = NSAttributedString(string: s, attributes: [.font: F(15, .medium), .foregroundColor: NSColor(white: 0.3, alpha: 1)])
     a.draw(at: NSPoint(x: bounds.midX - a.size().width / 2, y: picks.isEmpty ? bounds.midY : 112))
     if !picks.isEmpty {
@@ -389,6 +462,12 @@ final class HowView: NSView {
 final class KeyWindow: NSWindow { override var canBecomeKey: Bool { true } }
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
+// the menu bar: nocamera's name, its About box (where the credit to Cody Collier is), and Quit
+let mainMenu = NSMenu(), appMenu = NSMenu(), appItem = NSMenuItem()
+appMenu.addItem(withTitle: L("about nocamera", "nocamera hakkında"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+appMenu.addItem(.separator())
+appMenu.addItem(withTitle: L("quit nocamera", "nocamera'yı kapat"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+appItem.submenu = appMenu; mainMenu.addItem(appItem); app.mainMenu = mainMenu
 // the MacBook's own screen, where the sensor is (an external display can't light the object)
 func isBuiltIn(_ s: NSScreen) -> Bool {
   (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDisplayIsBuiltin($0.uint32Value) != 0 } ?? false
@@ -442,7 +521,9 @@ func hintText(_ key: String) -> String {
   switch key {
   case "esc": return L("quit", "çık")
   case "D": return L("your colors", "renklerin")
-  case "C": return L("copy as hex, rgb or oklch", "hex, rgb ya da oklch olarak kopyala")
+  case "C": return L("copy as hex, rgb, hsl, oklch, swiftui or uikit", "hex, rgb, hsl, oklch, swiftui ya da uikit olarak kopyala")
+  case "E": return L("copy all your colors", "bütün renklerini kopyala")
+  case "P": return L("save palette (.gpl)", "palet kaydet (.gpl)")
   case "w": return L("calibrate white", "beyazı yeniden ölçtür")
   case "?": return L("how it works", "nasıl çalışır")
   case "M": return sfx.on ? L("sound on", "ses açık") : L("sound off", "ses kapalı")
@@ -784,17 +865,27 @@ func flash(_ text: String, on under: V3? = nil, sound: String = "pop") {
   flashID += 1; let id = flashID
   DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if id == flashID { fade(pill, 0, 0.6) } }
 }
-// the color's value, large: hex, rgb or oklch (C switches); the longer ones are set a little smaller
+// the largest size (from `size` down to 9) at which `text` fits in `width`: the longer formats are set smaller
+func fitSize(_ text: String, _ size: CGFloat, _ w: NSFont.Weight, _ width: CGFloat) -> CGFloat {
+  var z = size
+  while z > 9 && NSAttributedString(string: text, attributes: [.font: F(z, w)]).size().width > width { z -= 1 }
+  return z
+}
+// the color's value, large: hex, rgb, hsl or oklch (C switches); the longer ones are set a little smaller
 func setValue(_ c: V3) {
   let v = FORMATS[fmt](c)
   name.attributedStringValue = NSAttributedString(string: v, attributes: [
-    .font: F(fmt == 0 ? 56 : 40, .light), .kern: fmt == 0 ? -1.0 : -0.5, .foregroundColor: name.textColor ?? .black])
+    .font: F(fitSize(v, fmt == 0 ? 56 : 40, .light, name.frame.width), .light), .kern: fmt == 0 ? -1.0 : -0.5, .foregroundColor: name.textColor ?? .black])
 }
 func showChip(_ c: V3) {
   let k = ink(c), inkC = ns(k)
-  let p = Pick(c: c, n: (picks.last?.n ?? 0) + 1, when: Date()); picks.append(p)
+  let p = Pick(c: c, n: (picks.last?.n ?? 0) + 1, when: Date())
+  picks = Array((picks + [p]).suffix(PICKS_MAX)); savePicks()
   let df = DateFormatter(); df.dateFormat = "MMM d, HH:mm"
-  meta.stringValue = String(format: "%04d", p.n) + " · " + df.string(from: p.when)
+  // the color's contrast with white and with black, as WCAG ratios: how well text in this color reads on each
+  let onWhite = contrast(c, (1, 1, 1)), onBlack = contrast(c, (0, 0, 0))
+  let ratio = String(format: L("%.1f:1 on white %@ · %.1f:1 on black %@", "beyaz üstünde %.1f:1 %@ · siyah üstünde %.1f:1 %@"), onWhite, grade(onWhite), onBlack, grade(onBlack))
+  meta.stringValue = String(format: "%04d", p.n) + " · " + df.string(from: p.when) + " · " + ratio
   for l in [name, copied] { l.textColor = inkC }
   setValue(c)
   meta.textColor = ns(k, 0.78); paintChrome()
@@ -842,7 +933,7 @@ func finishScan() {
 
 func quit() {
   if shownPicks > 0 { out() }
-  out("  ✓ " + bold(L("closed", "kapandı")) + "  " + dim(picks.isEmpty ? L("nothing measured", "hiçbir şey ölçülmedi") : (TR ? "\(picks.count) renk bugün" : "\(picks.count) color\(picks.count == 1 ? "" : "s") today")))
+  out("  ✓ " + bold(L("closed", "kapandı")) + "  " + dim(picks.isEmpty ? L("nothing measured", "hiçbir şey ölçülmedi") : (TR ? "\(picks.count) renk kayıtlı" : "\(picks.count) color\(picks.count == 1 ? "" : "s") saved")))
   if picks.count > 1 { out("    " + picks.suffix(10).map { swatch($0.c) }.joined()) }
   out()
   exit(0)
@@ -894,14 +985,42 @@ func copyNow() {
   NSPasteboard.general.clearContents(); NSPasteboard.general.setString(FORMATS[fmt](c), forType: .string)
   flash(L("copied ", "kopyalandı ") + FORMATS[fmt](c))
 }
+// E: every color you've kept, one per line, in the format C is on. The lazy version: the clipboard only. A .gpl
+// palette file is the next step, if the clipboard isn't enough.
+func exportPicks() {
+  guard state == .watching || state == .hold else { return }
+  guard !picks.isEmpty else { flash(L("no colors yet", "henüz renk yok"), on: onDeck()); return }
+  NSPasteboard.general.clearContents(); NSPasteboard.general.setString(picks.map { FORMATS[fmt]($0.c) }.joined(separator: "\n"), forType: .string)
+  flash(L("copied \(picks.count) colors", "\(picks.count) renk kopyalandı"), on: onDeck())
+}
+// P: the palette file (.gpl): GIMP and Krita open it. Every kept color, in the order you picked them.
+func paletteText(_ list: [V3]) -> String {
+  var t = "GIMP Palette\nName: nocamera\nColumns: 0\n#\n"
+  for c in list { t += String(format: "%3d %3d %3d\t%@\n", Int((c.0 * 255).rounded()), Int((c.1 * 255).rounded()), Int((c.2 * 255).rounded()), hexOf(c)) }
+  return t
+}
+func savePalette() {
+  guard state == .watching || state == .hold else { return }
+  guard !picks.isEmpty else { flash(L("no colors yet", "henüz renk yok"), on: onDeck()); return }
+  let panel = NSSavePanel()
+  panel.nameFieldStringValue = "nocamera.gpl"
+  NSApp.activate(ignoringOtherApps: true)
+  guard panel.runModal() == .OK, let url = panel.url else { return }
+  do {
+    try paletteText(picks.map { $0.c }).write(to: url, atomically: true, encoding: .utf8)
+    flash(L("saved \(picks.count) colors", "\(picks.count) renk kaydedildi"), on: onDeck())
+  } catch { flash(L("couldn't save", "kaydedilemedi"), on: onDeck()) }
+}
 // the keys take the chip's text color, or dark gray on the white page and over your colors
 func hintInk() -> NSColor { deck.isHidden ? (chip.map { ns(ink($0)) } ?? NSColor(white: 0.2, alpha: 1)) : NSColor(white: 0.2, alpha: 1) }
 func deleteFromDeck() {
   guard !deck.isHidden, let p = deckPick(), let i = picks.firstIndex(where: { $0.n == p.n && $0.when == p.when }) else { return }
-  picks.remove(at: i); deck.sel = max(0, min(deck.sel, min(picks.count, DECK_N) - 1)); deck.needsDisplay = true; sfx.play("tick")
+  picks.remove(at: i); savePicks(); deck.sel = max(0, min(deck.sel, min(picks.count, DECK_N) - 1)); deck.needsDisplay = true; sfx.play("tick")
 }
 addHint("esc") { if !how.isHidden { toggleHow() } else if !deck.isHidden { toggleDeck() } else { quit() } }
 addHint("D") { sfx.play("tick"); toggleDeck() }
+addHint("E") { exportPicks() }
+addHint("P") { savePalette() }
 addHint("C") { cycleFormat() }
 func setWhite() {
   guard state == .watching || state == .hold, !overlayOpen(), !noColorShown else { return }
@@ -947,6 +1066,8 @@ NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
   case "?", "/", "h": toggleHow()
   case "q": quit()
   case "d": sfx.play("tick"); toggleDeck()
+  case "e": exportPicks()
+  case "p": savePalette()
   case "c": cycleFormat()
   case "\r": deckCopy()
   case "m": toggleSound()
@@ -984,6 +1105,7 @@ NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDi
 // again a second later, since the screens can disappear for a moment while macOS rearranges them.
 func screensChanged() {
   guard let s = NSScreen.screens.first(where: isBuiltIn) else {
+    if !tty { alert(L("the lid closed, so nocamera stopped", "kapak kapandı, nocamera durdu"), L("open it and open nocamera again.", "kapağı aç, nocamera'yı yeniden aç.")); exit(0) }
     if shownPicks > 0 { out() }
     out("  ↓ " + bold(L("the lid closed, so nocamera stopped", "kapak kapandı, nocamera durdu"))); out("    " + dim(L("open it and run nocamera again.", "kapağı aç, sonra nocamera'yı yeniden çalıştır."))); out()
     exit(0)

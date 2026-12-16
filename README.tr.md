@@ -41,13 +41,16 @@ sh nocamera.sh
 ```
 
 Ya da GitHub'dan ZIP indir, aç ve o klasörde `sh nocamera.sh` çalıştır. Script `nocamera.swift` dosyasını bir kez
-derler, `./nocamera` olarak yanına koyar ve açar. Hiçbir şey indirmez, hiçbir şey kurmaz. Derlemek için Apple'ın
-command line tools'u gerekir. Yoksa script nasıl yükleneceğini söyler. `./build.sh` tek bir programı Apple silicon
-ve Intel için derler.
+derler, `nocamera.app` olarak yanına koyar ve açar. Hiçbir şey indirmez, hiçbir şey kurmaz. Derlemek için Apple'ın
+command line tools'u gerekir. Yoksa script nasıl yükleneceğini söyler. `./build.sh` `nocamera.app`'i Apple silicon
+ve Intel için derler. Kalıcı olsun istersen Applications'a sürükle.
 
 Script önce bunun True Tone'lu bir MacBook olduğunu kontrol eder.
 
-Ölçtüğün her renk hemen panoya kopyalanır. Çıkınca hepsi Terminal'de listelenir.
+Ölçtüğün her renk hemen panoya kopyalanır ve bir sonraki açılışta da kalır. **c** biçimi değiştirir (hex, rgb,
+hsl, oklch, SwiftUI ya da UIKit), **e** bütün renklerini tek seferde kopyalar. **p** bunları bir GIMP paleti
+(`.gpl`) olarak kaydeder. Her renk, beyaz ve siyah üstündeki kontrast oranını ve WCAG derecesini (AA ya da AAA)
+da gösterir.
 
 Arayüz Türkçe ya da İngilizce olur, macOS'in diline göre açılır. **t** ile değiştirirsin, seçim kaydedilir.
 
@@ -111,7 +114,8 @@ görebilirsin. Oda seviyesini yalnızca hiçbir şey yakın değilken öğrenir.
 duraklar. Hemen ölçmek için space'e bas.
 
 Kod tek bir Swift dosyası, [nocamera.swift](nocamera.swift), hiçbir bağımlılığı yok. Yazı tipi Outfit (SIL Open Font
-License), o dosyanın içine gömülü.
+License), o dosyanın içine gömülü. `make-icon.swift` uygulama ikonunu çizer. Renk matematiğini kontrol etmek için
+programı `NOCAMERA_SELFTEST=1` ile çalıştır: `selftest ok` yazar ve kapanır.
 
 ## 05 / sınırlar
 

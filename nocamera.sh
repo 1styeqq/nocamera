@@ -1,8 +1,8 @@
 #!/bin/sh
 # nocamera: your MacBook sees the color of what you hold up to its screen, with the camera off.
 #
-#   sh nocamera.sh     from this folder (a clone or the unzipped source): builds nocamera.swift beside it into
-#                      ./nocamera, once, then opens it. It downloads nothing and installs nothing.
+#   sh nocamera.sh     from this folder (a clone or the unzipped source): builds nocamera.swift into ./nocamera.app,
+#                      once, then opens it. It downloads nothing and installs nothing.
 #
 # Turkish when macOS prefers Turkish, English otherwise (the app follows the same rule; [t] switches it there).
 # Building needs Apple's command line tools. If they're missing, this says how to get them.
@@ -56,12 +56,15 @@ if ! swiftc --version >/dev/null 2>&1; then
 fi
 ok "$(L "apple's command line tools" "apple'ın command line tools'u")"
 
-# 3. build once; the next start skips it while the source hasn't changed
-if [ -x ./nocamera ] && [ ./nocamera -nt nocamera.swift ]; then
+# 3. build the app once; the next start skips it while the source hasn't changed
+app=nocamera.app; bin=$app/Contents/MacOS/nocamera
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Info.plist "$app/Contents/Info.plist"; cp AppIcon.icns LICENSE "$app/Contents/Resources/"
+if [ -x "$bin" ] && [ "$bin" -nt nocamera.swift ]; then
   ok "$(L "built already" "daha önce derlendi")"
 else
   echo "  $(L "building…" "derleniyor…")"
-  if ! swiftc -Onone -suppress-warnings nocamera.swift -o nocamera 2>.build.log; then
+  if ! swiftc -O -suppress-warnings nocamera.swift -o "$bin" 2>.build.log; then
     sed 's/^/    /' .build.log | head -12
     stop "✕" "$(L "the build failed" "derleme başarısız")" \
       "$(L "the errors are above. if it's a new macos or xcode update, check the command line tools." "hatalar yukarıda. yeni bir macos ya da xcode sürümü yüklediysen command line tools'u kontrol et.")"
@@ -71,4 +74,4 @@ else
 fi
 
 echo
-exec ./nocamera
+open "$app"     # it opens as an app, with its own icon in the Dock; quit it there or with esc

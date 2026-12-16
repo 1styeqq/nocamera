@@ -43,13 +43,15 @@ sh nocamera.sh
 ```
 
 Or download the ZIP from GitHub, unzip it, and run `sh nocamera.sh` in that folder. The script builds
-`nocamera.swift` into `./nocamera`, once, and opens it. It downloads nothing and installs nothing. Building needs
-Apple's command line tools. If they're missing, the script tells you how to install them. `./build.sh` builds one
-program for Apple silicon and Intel.
+`nocamera.swift` into `nocamera.app`, once, and opens it. It downloads nothing and installs nothing. Building needs
+Apple's command line tools. If they're missing, the script tells you how to install them. `./build.sh` builds `nocamera.app`
+for Apple silicon and Intel. Drag it into Applications to keep it.
 
 The script checks first that this is a MacBook with True Tone.
 
-Every color you measure is copied to the clipboard right away. When you quit, they're all listed in Terminal.
+Every color you measure is copied to the clipboard right away and kept between runs. **c** cycles the format (hex, rgb,
+hsl, oklch, SwiftUI or UIKit), and **e** copies all your colors at once. **p** saves them as a GIMP palette
+(`.gpl`). Each color also shows its contrast ratio on white and on black, with its WCAG grade (AA or AAA).
 
 The interface is in Turkish or English, following the language of macOS. Press **t** to switch. Your choice is kept.
 
@@ -114,7 +116,8 @@ see it react past whatever you're holding. It learns the room's level only while
 Mac is moving, using the built-in accelerometer. Press space to measure right away.
 
 The code is one Swift file, [nocamera.swift](nocamera.swift), with no dependencies. The font is Outfit (SIL Open Font
-License), embedded in that file.
+License), embedded in that file. `make-icon.swift` draws the app icon. To check the color math, run the app's
+binary with `NOCAMERA_SELFTEST=1`: it prints `selftest ok` and exits.
 
 ## 05 / caveats
 
