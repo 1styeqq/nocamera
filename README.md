@@ -51,7 +51,7 @@ The script checks first that this is a MacBook with True Tone.
 
 Every color you measure is copied to the clipboard right away and kept between runs. **c** cycles the format (hex, rgb,
 hsl, oklch, SwiftUI or UIKit), and **e** copies all your colors at once. **p** saves them as a GIMP palette
-(`.gpl`). Each color also shows its contrast ratio on white and on black, with its WCAG grade (AA or AAA). **k** picks a text color, then a background, and shows the contrast between them.
+(`.gpl`), or as CSS variables if the name ends in `.css`. Each variable notes its nearest Tailwind 3.4 color. Each color also shows its contrast ratio on white and on black, with its WCAG grade (AA or AAA). **k** picks a text color, then a background, and shows the contrast between them.
 The app menu has **open at login**, which starts nocamera when you log in (macOS 13 and later).
 
 The interface is in Turkish or English, following the language of macOS. Press **t** to switch. Your choice is kept.
@@ -118,7 +118,8 @@ Mac is moving, using the built-in accelerometer. Press space to measure right aw
 
 The code is one Swift file, [nocamera.swift](nocamera.swift), with no dependencies. The font is Outfit (SIL Open Font
 License), embedded in that file. `make-icon.swift` draws the app icon. To check the color math, run the app's
-binary with `NOCAMERA_SELFTEST=1`: it prints `selftest ok` and exits.
+binary with `NOCAMERA_SELFTEST=1`: it prints `selftest ok` and exits. [accuracy.swift](accuracy.swift) compares measured colors with known ones in ΔE00:
+`swift accuracy.swift patches.csv`.
 
 ## 05 / caveats
 

@@ -49,7 +49,7 @@ Script önce bunun True Tone'lu bir MacBook olduğunu kontrol eder.
 
 Ölçtüğün her renk hemen panoya kopyalanır ve bir sonraki açılışta da kalır. **c** biçimi değiştirir (hex, rgb,
 hsl, oklch, SwiftUI ya da UIKit), **e** bütün renklerini tek seferde kopyalar. **p** bunları bir GIMP paleti
-(`.gpl`) olarak kaydeder. Her renk, beyaz ve siyah üstündeki kontrast oranını ve WCAG derecesini (AA ya da AAA)
+(`.gpl`) olarak kaydeder. Ad `.css` ile bitiyorsa CSS değişkeni olarak kaydeder; her değişken en yakın Tailwind 3.4 rengini de yazar. Her renk, beyaz ve siyah üstündeki kontrast oranını ve WCAG derecesini (AA ya da AAA)
 da gösterir. **k** bir metin rengi, sonra bir zemin rengi seçer ve aralarındaki kontrastı gösterir. Uygulama
 menüsündeki **girişte aç**, nocamera'yı oturum açtığında başlatır (macOS 13 ve sonrası).
 
@@ -116,7 +116,8 @@ duraklar. Hemen ölçmek için space'e bas.
 
 Kod tek bir Swift dosyası, [nocamera.swift](nocamera.swift), hiçbir bağımlılığı yok. Yazı tipi Outfit (SIL Open Font
 License), o dosyanın içine gömülü. `make-icon.swift` uygulama ikonunu çizer. Renk matematiğini kontrol etmek için
-programı `NOCAMERA_SELFTEST=1` ile çalıştır: `selftest ok` yazar ve kapanır.
+programı `NOCAMERA_SELFTEST=1` ile çalıştır: `selftest ok` yazar ve kapanır. [accuracy.swift](accuracy.swift) ölçtüğün renkleri bildiğin renklerle ΔE00 ile karşılaştırır:
+`swift accuracy.swift patches.csv`.
 
 ## 05 / sınırlar
 
