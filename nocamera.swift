@@ -347,7 +347,7 @@ final class HowView: NSView {
     }
     readTile.font = F(17, .medium); readTile.textColor = NSColor(white: 0.2, alpha: 1)
     readTile.maximumNumberOfLines = 3; readTile.frame = NSRect(x: x0 + 2 * (T + gap) + 26, y: ty + T / 2 - 44, width: T - 40, height: 88); addSubview(readTile)
-    _ = label(L("the screen blinks black once to measure the room's own light, which is then subtracted. it's the sensor macOS uses for True Tone. the camera stays off.", "ekran, odanın kendi ışığını ölçmek için bir kez kararır ve bu ışık çıkarılır. macOS'in True Tone için kullandığı sensördür. kamera kapalı kalır."),
+    _ = label(L("the screen blinks black once to read the room's own light, and that light is taken out. it's the sensor macOS uses for True Tone. the camera stays off.", "ekran bir kez kararır ve odanın kendi ışığı okunur, bu ışık çıkarılır. macOS'in True Tone için kullandığı sensör bu. kamera kapalı kalır."),
               F(14), soft, NSRect(x: W / 2 - 260, y: y(690, 44), width: 520, height: 44), .center, lh: 1.25)
     // the way back: a pill-shaped button right under the text
     let back = NSMutableAttributedString(string: "[esc]   ", attributes: [.font: F(13), .foregroundColor: NSColor.white])
@@ -728,10 +728,10 @@ func scanWord(_ s: String, onBlack: Bool) {
 func sayIdle() {
   if settingWhite {   // first run on this Mac, or W: two steps, the screen's own light first, then white paper
     if calibStep == 0 {
-      say(L("take everything away from the glass", "camdan her şeyi çek"),
-          sub: L("then press space. this reads the screen's own light, which is taken out of every color after this.", "sonra space'e bas. bu, ekranın kendi ışığını okur; bundan sonra her renkten çıkarılır."))
+      say(L("step 1 of 2. take everything off the glass.", "1/2 adım. camdan her şeyi çek."),
+          sub: L("then press space. this reads the screen's own light. after this, that light is taken out of every color.", "sonra space'e bas. bu, ekranın kendi ışığını okur. bundan sonra her renkten bu ışık çıkarılır."))
     } else {
-      say(L("hold white paper against the top of the screen", "ekranın üst kenarına beyaz kâğıt tut"),
+      say(L("step 2 of 2. hold white paper against the top of the screen.", "2/2 adım. ekranın üst kenarına beyaz kâğıt tut."),
           sub: L("paper, a white shirt, a napkin. every color is then measured against it.", "kâğıt, beyaz bir tişört ya da peçete. her renk buna göre ölçülür."))
     }
     fade(arrow, 1); return
@@ -814,7 +814,7 @@ func finishScan() {
     if lockKind == .probe && !byKey { probeCalibrated = true; probeDeltas = [probeLast * 1.2] }    // a probe that found "something" here shows what an empty probe looks like
     backToWatching(cool: 1.2); sfx.play("fail")
     if setting >= 0 && setting < 0.45 {
-      note(L("turn the brightness up", "parlaklığı artır"), sub: L("at this brightness the screen is too dim to light it. above about half works best.", "bu parlaklıkta ekran onu aydınlatamayacak kadar karanlık. yarısının üstü en iyisi.")); return
+      note(L("turn the brightness up", "parlaklığı artır"), sub: L("at this brightness the screen is too dim to light it. halfway or brighter works best.", "bu parlaklıkta ekran onu aydınlatamayacak kadar karanlık. parlaklığın yarısı ya da daha parlağı en iyisi.")); return
     }
     note(L("nothing came back", "bir şey geri dönmedi"), sub: L("press it flat on the glass, right where it glows. very dark things can't be read.", "camın üstüne düz bastır, tam parladığı yere. çok koyu şeyler okunamaz.")); return
   }
@@ -984,7 +984,7 @@ NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDi
 func screensChanged() {
   guard let s = NSScreen.screens.first(where: isBuiltIn) else {
     if shownPicks > 0 { out() }
-    out("  ↓ " + bold(L("the lid closed, so nocamera stopped", "kapak kapandı, nocamera durdu"))); out("    " + dim(L("Open it and run nocamera again.", "Aç ve nocamera'yı yeniden çalıştır."))); out()
+    out("  ↓ " + bold(L("the lid closed, so nocamera stopped", "kapak kapandı, nocamera durdu"))); out("    " + dim(L("open it and run nocamera again.", "kapağı aç, sonra nocamera'yı yeniden çalıştır."))); out()
     exit(0)
   }
   if s.frame.size != screen.frame.size {
@@ -1019,7 +1019,7 @@ Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
   } else if !sawColor && t > 4 && !(brightNow >= 0 && brightNow < 0.45) {
     if !noColorShown {
       noColorShown = true
-      say("this mac's light sensor can't see color", sub: "it needs a macbook with true tone: a macbook pro from 2018 on,\nor a macbook air from 2019 on. press esc to quit.")
+      say(L("this mac's light sensor can't see color", "bu mac'in ışık sensörü renk göremiyor"), sub: L("it needs a macbook with true tone: a macbook pro from 2018 on,\nor a macbook air from 2019 on. press esc to quit.", "true tone'lu bir macbook gerekiyor: 2018 ve sonrası macbook pro,\nya da 2019 ve sonrası macbook air. çıkmak için esc'ye bas."))
     }
     return
   }

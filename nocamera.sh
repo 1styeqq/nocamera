@@ -51,7 +51,7 @@ ok "$(L "macbook with true tone" "true tone'lu macbook")" "$chip"
 # 2. swift from apple's command line tools (/usr/bin/swiftc alone only offers to install them)
 if ! swiftc --version >/dev/null 2>&1; then
   stop "✕" "$(L "apple's command line tools are missing" "apple'ın command line tools'u yok")" \
-    "$(L "install them with:  xcode-select --install" "şununla kur:  xcode-select --install")" \
+    "$(L "install them with:  xcode-select --install" "şununla yükle:  xcode-select --install")" \
     "$(L "then run nocamera again." "sonra nocamera'yı yeniden çalıştır.")"
 fi
 ok "$(L "apple's command line tools" "apple'ın command line tools'u")"
